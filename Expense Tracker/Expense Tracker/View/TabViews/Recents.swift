@@ -1,27 +1,23 @@
-//
-//  Recents.swift
-//  Expense Tracker
-//
-//  Created by Tímea Kónya on 10.02.2025.
-//
-
 import SwiftUI
 import SwiftData
 
 struct Recents: View {
-    /// User Properties
     @AppStorage("userName") private var userName: String = ""
-    /// View Properties
+    
     @State private var startDate: Date = .now.startOfMonth
     @State private var endDate: Date = .now.endOfMonth
     @State private var showFilterView: Bool = false
     @State private var selectedCategory: Category = .expense
-    /// For Animation
+    
     @Namespace private var animation
+    
+    /// Transaction ViewModel (MainActor)
+    @ObservedObject var csvViewModel: TransactionViewModel
+    
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-
+            
             NavigationStack {
                 ScrollView(.vertical) {
                     LazyVStack(spacing: 10, pinnedViews: [.sectionHeaders]) {
@@ -33,14 +29,14 @@ struct Recents: View {
                 .blur(radius: showFilterView ? 8 : 0)
                 .disabled(showFilterView)
                 .navigationDestination(for: Transaction.self) { transaction in
-                    NewExpenseView(editTransaction: transaction, csvViewModel: CSVViewModel())
+                    NewExpenseView(editTransaction: transaction, csvViewModel: csvViewModel)
                 }
             }
             .overlay { filterOverlay() }
             .animation(.snappy, value: showFilterView)
         }
     }
-
+    
     @ViewBuilder
     private func transactionsSection(_ size: CGSize) -> some View {
         Section {
@@ -50,18 +46,18 @@ struct Recents: View {
             HeaderView(size)
         }
     }
-
+    
     private func dateFilterButton() -> some View {
-        Button(action: {
+        Button {
             showFilterView = true
-        }) {
+        } label: {
             Text("\(format(date: startDate, format: "dd - MMM yy")) to \(format(date: endDate, format: "dd - MMM yy"))")
                 .font(.caption)
                 .foregroundStyle(.gray)
         }
         .hSpacing(.leading)
     }
-
+    
     private func filteredTransactionsView() -> some View {
         FilterTransactionsView(satrtDate: startDate, endDate: endDate) { transactions in
             LazyVStack {
@@ -72,9 +68,10 @@ struct Recents: View {
                 
                 CustomSegmentedControl()
                     .padding(.bottom, 10)
+                
                 let filtered = transactions.filter { $0.category == selectedCategory.rawValue }
                 ForEach(filtered) { transaction in
-                    NavigationLink(destination: NewExpenseView(editTransaction: transaction, csvViewModel: CSVViewModel())) {
+                    NavigationLink(destination: NewExpenseView(editTransaction: transaction, csvViewModel: csvViewModel)) {
                         TransactionCardView(transaction: transaction)
                     }
                     .buttonStyle(.plain)
@@ -82,7 +79,7 @@ struct Recents: View {
             }
         }
     }
-
+    
     @ViewBuilder
     private func filterOverlay() -> some View {
         if showFilterView {
@@ -94,20 +91,16 @@ struct Recents: View {
                     endDate = end
                     showFilterView = false
                 },
-                onClose: {
-                    showFilterView = false
-                }
+                onClose: { showFilterView = false }
             )
             .transition(.move(edge: .leading))
         }
     }
-
     
-    /// Header View
     @ViewBuilder
     func HeaderView(_ size: CGSize) -> some View {
-        HStack(spacing: 10){
-            VStack(alignment: .leading, spacing: 5, content: {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text("Welcome!")
                     .font(.title.bold())
                 
@@ -116,18 +109,12 @@ struct Recents: View {
                         .font(.callout)
                         .foregroundStyle(.gray)
                 }
-            })
-            .visualEffect { content, geometryProxy in
-                content
-                    .scaleEffect(MainActor.assumeIsolated {
-                        headerScale(size, proxy: geometryProxy)
-                    }, anchor: .topLeading)
             }
             
             Spacer(minLength: 0)
-
+            
             NavigationLink {
-                NewExpenseView(csvViewModel: CSVViewModel())
+                NewExpenseView(csvViewModel: csvViewModel)
             } label: {
                 Image(systemName: "plus")
                     .font(.title3)
@@ -140,17 +127,9 @@ struct Recents: View {
         }
         .padding(.bottom, userName.isEmpty ? 10 : 5)
         .background {
-            VStack(spacing: 0){
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                
+            VStack(spacing: 0) {
+                Rectangle().fill(.ultraThinMaterial)
                 Divider()
-            }
-            .visualEffect { content, geometryProxy in
-                content
-                    .opacity(MainActor.assumeIsolated {
-                        headerBGOpacity(geometryProxy)
-                    })
             }
             .padding(.horizontal, -15)
             .padding(.top, -(safeArea.top + 15))
@@ -173,9 +152,7 @@ struct Recents: View {
                     }
                     .contentShape(.capsule)
                     .onTapGesture {
-                        withAnimation(.snappy) {
-                            selectedCategory = category
-                        }
+                        withAnimation(.snappy) { selectedCategory = category }
                     }
             }
         }
@@ -184,23 +161,18 @@ struct Recents: View {
     }
     
     @MainActor
-    func headerBGOpacity(_ proxy: GeometryProxy) -> CGFloat {
-        let minY = proxy.frame(in: .scrollView).minY + safeArea.top
-        return minY > 0 ? 0 : (-minY / 15)
+    func total(_ transactions: [Transaction], category: Category) -> Double {
+        transactions.filter { $0.category == category.rawValue }.reduce(0) { $0 + $1.amount }
     }
     
     @MainActor
-    func headerScale(_ size: CGSize, proxy: GeometryProxy) -> CGFloat {
-        let minY = proxy.frame(in: .scrollView).minY
-        let screenHeight = size.height
-        
-        let progress = minY / screenHeight
-        let scale = (min(max(progress, 0), 1)) * 0.4
-        
-        return 1 + scale
+    func format(date: Date, format: String) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = format
+        return formatter.string(from: date)
     }
 }
 
 #Preview {
-    ContentView()
+    Recents(csvViewModel: TransactionViewModel())
 }

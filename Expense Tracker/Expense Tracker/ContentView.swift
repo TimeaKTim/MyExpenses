@@ -1,10 +1,3 @@
-//
-//  ContentView.swift
-//  Expense Tracker
-//
-//  Created by Tímea Kónya on 10.02.2025.
-//
-
 import SwiftUI
 
 struct ContentView: View {
@@ -15,34 +8,43 @@ struct ContentView: View {
     @AppStorage("lockWhenAppGoesBackground") private var lockWhenAppGoesBackground: Bool = false
     /// Active Tab
     @State private var activeTab: Tab = .recents
+    
+    /// Shared Transaction ViewModel
+    @StateObject private var csvViewModel = TransactionViewModel()
+    
     var body: some View {
-        LockView(lockType: .biometric, lockPin: "", isEnabled: isAppLockEnabled, lockWhenAppGoesToBackground: lockWhenAppGoesBackground) {
-            TabView(selection: $activeTab){
-                Recents()
+        LockView(
+            lockType: .biometric,
+            lockPin: "",
+            isEnabled: isAppLockEnabled,
+            lockWhenAppGoesToBackground: lockWhenAppGoesBackground
+        ) {
+            TabView(selection: $activeTab) {
+                Recents(csvViewModel: csvViewModel)
                     .tag(Tab.recents)
-                    .tabItem {Tab.recents.tabContent}
+                    .tabItem { Tab.recents.tabContent }
                 
-                Search()
+                Search() // pass same viewModel if needed
                     .tag(Tab.search)
-                    .tabItem {Tab.search.tabContent}
+                    .tabItem { Tab.search.tabContent }
                 
                 Maps()
                     .tag(Tab.maps)
-                    .tabItem {Tab.maps.tabContent}
+                    .tabItem { Tab.maps.tabContent }
                 
                 Graphs()
                     .tag(Tab.charts)
-                    .tabItem {Tab.charts.tabContent}
+                    .tabItem { Tab.charts.tabContent }
                 
                 Settings()
                     .tag(Tab.settings)
-                    .tabItem {Tab.settings.tabContent}
+                    .tabItem { Tab.settings.tabContent }
             }
             .tint(appTint)
-            .sheet(isPresented: $isFirstTime, content: {
+            .sheet(isPresented: $isFirstTime) {
                 IntroScreen()
                     .interactiveDismissDisabled()
-            })
+            }
         }
     }
 }

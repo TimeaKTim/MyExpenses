@@ -1,16 +1,9 @@
-//
-//  CategoryPickerView.swift
-//  Expense Tracker
-//
-//  Created by Tímea Kónya on 31.03.2025.
-//
-
 import SwiftUI
 import SwiftData
 
 struct CategoryPickerView: View {
     @Environment(\.modelContext) private var context
-    @ObservedObject var viewModel: CSVViewModel
+    @ObservedObject var viewModel: TransactionViewModel
     @StateObject private var shopCategoryViewModel = ShopCategoryViewModel()
     
     @State private var selectedCategories: [String: String] = [:]
@@ -21,22 +14,31 @@ struct CategoryPickerView: View {
                 .font(.title)
                 .padding()
 
-            List(viewModel.transactions, id: \.title) { transaction in
+            List(viewModel.transactions, id: \.id) { transaction in
                 HStack {
                     Text(transaction.title)
                         .frame(width: 200, alignment: .leading)
-                    
+
                     if shopCategoryViewModel.categories.isEmpty {
                         Text("Loading categories...")
                             .foregroundColor(.gray)
                     } else {
-                        Picker("", selection: Binding(
-                            get: { selectedCategories[transaction.title] ?? "" },
-                            set: { newValue in
-                                selectedCategories[transaction.title] = newValue
-                                viewModel.selectCategoryForTransaction(transaction: transaction, category: newValue)
-                            }
-                        )) {
+                        Picker(
+                            "",
+                            selection: Binding(
+                                get: { selectedCategories[transaction.title] ?? "" },
+                                set: { newValue in
+                                    // unwrap optional safely
+                                    let safeValue = newValue
+                                    selectedCategories[transaction.title] = safeValue
+
+                                    // update view model on MainActor
+                                    Task { @MainActor in
+                                        viewModel.selectCategoryForTransaction(transaction: transaction, category: safeValue)
+                                    }
+                                }
+                            )
+                        ) {
                             Text("").tag("")
                             ForEach(shopCategoryViewModel.categories, id: \.id) { category in
                                 Text(category.name).tag(category.name)
@@ -60,7 +62,9 @@ struct CategoryPickerView: View {
                 .cornerRadius(10)
 
                 Button("Close") {
-                    viewModel.isCategoryPickerPresented = false
+                    Task { @MainActor in
+                        viewModel.isCategoryPickerPresented = false
+                    }
                 }
                 .padding()
                 .background(Color.gray)
@@ -73,13 +77,21 @@ struct CategoryPickerView: View {
     }
 
     private func saveTransactionsWithCategories() {
-        for transaction in viewModel.transactions {
-            if let categoryName = selectedCategories[transaction.title] {
-                viewModel.updateTransactionCategory(transaction: transaction, category: categoryName)
+        Task { @MainActor in
+            for transaction in viewModel.transactions {
+                if let categoryName = selectedCategories[transaction.title] {
+                    viewModel.selectCategoryForTransaction(transaction: transaction, category: categoryName)
+                }
             }
+
+            // Save transactions via repository
+            await TransactionRepository().saveTransactions(
+                transactions: viewModel.transactions,
+                context: context,
+                viewModel: viewModel
+            )
+
+            viewModel.isCategoryPickerPresented = false
         }
-        viewModel.saveTransactionsToDatabase(context: context)
-        
-        viewModel.isCategoryPickerPresented = false
     }
 }

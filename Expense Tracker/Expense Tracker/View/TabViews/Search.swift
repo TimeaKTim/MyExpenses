@@ -42,7 +42,7 @@ struct Search: View {
         FilterTransactionsView(category: selectedCategory, searchText: filterText) { transactions in
             ForEach(transactions) { transaction in
                 NavigationLink {
-                    NewExpenseView(editTransaction: transaction, csvViewModel: CSVViewModel())
+                    NewExpenseView(editTransaction: transaction, csvViewModel: TransactionViewModel())
                 } label: {
                     TransactionCardView(transaction: transaction, showCategory: true)
                 }
