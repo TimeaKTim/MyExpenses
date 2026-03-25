@@ -33,7 +33,7 @@ struct Recents: View {
                 .blur(radius: showFilterView ? 8 : 0)
                 .disabled(showFilterView)
                 .navigationDestination(for: Transaction.self) { transaction in
-                    NewExpenseView(editTransaction: transaction, csvViewModel: CSVViewModel())
+                    NewExpenseView(editTransaction: transaction, csvViewModel: TransactionImportViewModel())
                 }
             }
             .overlay { filterOverlay() }
@@ -74,7 +74,7 @@ struct Recents: View {
                     .padding(.bottom, 10)
                 let filtered = transactions.filter { $0.category == selectedCategory.rawValue }
                 ForEach(filtered) { transaction in
-                    NavigationLink(destination: NewExpenseView(editTransaction: transaction, csvViewModel: CSVViewModel())) {
+                    NavigationLink(destination: NewExpenseView(editTransaction: transaction, csvViewModel: TransactionImportViewModel())) {
                         TransactionCardView(transaction: transaction)
                     }
                     .buttonStyle(.plain)
@@ -127,7 +127,7 @@ struct Recents: View {
             Spacer(minLength: 0)
 
             NavigationLink {
-                NewExpenseView(csvViewModel: CSVViewModel())
+                NewExpenseView(csvViewModel: TransactionImportViewModel())
             } label: {
                 Image(systemName: "plus")
                     .font(.title3)

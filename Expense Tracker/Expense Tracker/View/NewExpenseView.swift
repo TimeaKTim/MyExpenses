@@ -26,7 +26,7 @@ struct NewExpenseView: View {
     @State private var showAddCategoryPopup = false
     @State private var newCategoryName = ""
 
-    @ObservedObject var csvViewModel: CSVViewModel
+    @ObservedObject var csvViewModel: TransactionImportViewModel
     @StateObject private var shopCategoryViewModel = ShopCategoryViewModel()
     /// Random Tint
     @State var tint: TintColor = tints.randomElement()!
@@ -308,6 +308,6 @@ struct NewExpenseView: View {
 
 #Preview {
     NavigationStack{
-        NewExpenseView(csvViewModel: CSVViewModel())
+        NewExpenseView(csvViewModel: TransactionImportViewModel())
     }
 }

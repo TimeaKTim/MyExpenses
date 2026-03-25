@@ -2,17 +2,14 @@
 //  CategoryPickerView.swift
 //  Expense Tracker
 //
-//  Created by Tímea Kónya on 31.03.2025.
-//
 
 import SwiftUI
 import SwiftData
 
 struct CategoryPickerView: View {
     @Environment(\.modelContext) private var context
-    @ObservedObject var viewModel: CSVViewModel
-    @StateObject private var shopCategoryViewModel = ShopCategoryViewModel()
-    
+    @ObservedObject var viewModel: TransactionImportViewModel
+
     @State private var selectedCategories: [String: String] = [:]
 
     var body: some View {
@@ -21,12 +18,12 @@ struct CategoryPickerView: View {
                 .font(.title)
                 .padding()
 
-            List(viewModel.transactions, id: \.title) { transaction in
+            List(viewModel.pendingTransactions, id: \.title) { transaction in
                 HStack {
                     Text(transaction.title)
                         .frame(width: 200, alignment: .leading)
-                    
-                    if shopCategoryViewModel.categories.isEmpty {
+
+                    if viewModel.shopViewModel.categories.isEmpty {
                         Text("Loading categories...")
                             .foregroundColor(.gray)
                     } else {
@@ -34,11 +31,14 @@ struct CategoryPickerView: View {
                             get: { selectedCategories[transaction.title] ?? "" },
                             set: { newValue in
                                 selectedCategories[transaction.title] = newValue
-                                viewModel.selectCategoryForTransaction(transaction: transaction, category: newValue)
+                                viewModel.updateTransactionCategory(
+                                    transaction: transaction,
+                                    category: newValue
+                                )
                             }
                         )) {
                             Text("").tag("")
-                            ForEach(shopCategoryViewModel.categories, id: \.id) { category in
+                            ForEach(viewModel.shopViewModel.categories, id: \.id) { category in
                                 Text(category.name).tag(category.name)
                             }
                         }
@@ -47,7 +47,7 @@ struct CategoryPickerView: View {
                 }
             }
             .onAppear {
-                shopCategoryViewModel.fetchCategories()
+                viewModel.shopViewModel.fetchCategories()
             }
 
             HStack {
@@ -73,13 +73,12 @@ struct CategoryPickerView: View {
     }
 
     private func saveTransactionsWithCategories() {
-        for transaction in viewModel.transactions {
+        for transaction in viewModel.pendingTransactions {
             if let categoryName = selectedCategories[transaction.title] {
                 viewModel.updateTransactionCategory(transaction: transaction, category: categoryName)
             }
         }
         viewModel.saveTransactionsToDatabase(context: context)
-        
         viewModel.isCategoryPickerPresented = false
     }
 }

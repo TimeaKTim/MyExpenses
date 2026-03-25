@@ -359,7 +359,7 @@ struct ListOfExpenses: View {
     
     private func transactionLink(_ transaction: Transaction) -> some View {
         NavigationLink {
-            NewExpenseView(editTransaction: transaction, csvViewModel: CSVViewModel())
+            NewExpenseView(editTransaction: transaction, csvViewModel: TransactionImportViewModel())
         } label: {
             TransactionCardView(transaction: transaction)
         }
